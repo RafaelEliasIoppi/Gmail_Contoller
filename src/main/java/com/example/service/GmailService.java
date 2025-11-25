@@ -5,6 +5,7 @@ import com.google.api.services.gmail.model.ListMessagesResponse;
 import com.google.api.services.gmail.model.Message;
 import com.google.api.services.gmail.model.MessagePartHeader;
 import java.io.ByteArrayOutputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -17,19 +18,27 @@ import javax.mail.Session;
 import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeMessage;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 @Service
 public class GmailService {
 
-    // Assumimos que o objeto Gmail (o cliente autenticado) é injetado ou acessado
-    // via um proxy que representa o usuário atual.
-    private final Gmail gmail;
+    private static final Logger log = LoggerFactory.getLogger(GmailService.class);
+    // O cliente Gmail pode não estar configurado em ambientes de desenvolvimento.
+    @Autowired(required = false)
+    private Gmail gmail;
     private static final String USER_ID = "me"; // Representa o usuário logado
 
-    // O construtor injeta o cliente Gmail
-    public GmailService(Gmail gmail) {
-        this.gmail = gmail;
+    public GmailService() {
+        // Construtor padrão para permitir inicialização mesmo sem bean Gmail
     }
+
 
     /**
      * Constrói e envia um email.
@@ -39,6 +48,9 @@ public class GmailService {
      * @throws MessagingException, IOException
      */
     public void sendEmail(String to, String subject, String body) throws MessagingException, IOException {
+        if (gmail == null) {
+            throw new IllegalStateException("Gmail client not configured. Configure a bean of type com.google.api.services.gmail.Gmail to enable sending emails.");
+        }
         MimeMessage email = createEmail(to, USER_ID, subject, body);
         sendMessage(gmail, USER_ID, email);
     }
@@ -69,6 +81,10 @@ public class GmailService {
      * @throws IOException
      */
     public List<Map<String, String>> listMessagesDetailed() throws IOException {
+        if (gmail == null) {
+            log.warn("Gmail client not configured — retornando lista vazia.");
+            return Collections.emptyList();
+        }
         ListMessagesResponse response = gmail.users().messages().list(USER_ID).setLabelIds(Collections.singletonList("INBOX")).execute();
         List<Map<String, String>> detailedMessages = new ArrayList<>();
         
@@ -105,6 +121,15 @@ public class GmailService {
      * @throws IOException
      */
     public Map<String, Object> getMessageById(String messageId) throws IOException {
+        if (gmail == null) {
+            log.warn("Gmail client not configured — getMessageById retornará mapa vazio.");
+            Map<String, Object> empty = new HashMap<>();
+            empty.put("id", messageId);
+            empty.put("snippet", "");
+            empty.put("body", "");
+            empty.put("attachments", Collections.emptyList());
+            return empty;
+        }
         Message message = gmail.users().messages().get(USER_ID, messageId).setFormat("full").execute();
         
         Map<String, Object> result = new HashMap<>();
@@ -160,6 +185,10 @@ public class GmailService {
      * @throws IOException
      */
     public void trashMessageThenEmpty(String messageId) throws IOException {
+        if (gmail == null) {
+            log.warn("Gmail client not configured — trashMessageThenEmpty não fará nada para id={}", messageId);
+            return;
+        }
         // 1. Mover para a Lixeira (trash)
         // Isso é tecnicamente um 'modify' no Gmail para adicionar a label TRASH.
         // Tentamos mover para o lixo primeiro.
@@ -177,4 +206,63 @@ public class GmailService {
         // O escopo de acesso precisa ser 'gmail.modify' (ou superior) para esta operação.
         gmail.users().messages().delete(USER_ID, messageId).execute();
     }
+
+    /**
+ * Usa IA (Gemini) para identificar e-mails sobre vagas de estágio em TI
+ * e salva os resultados em uma planilha.
+ */
+public void processInternshipEmailsAndExport() throws IOException {
+    // 1. Listar mensagens da Inbox
+    List<Map<String, String>> messages = listMessagesDetailed();
+
+    // 2. Filtrar com Gemini (pseudo-código: chamada ao modelo de IA)
+    List<Map<String, String>> internshipEmails = new ArrayList<>();
+    for (Map<String, String> msg : messages) {
+        String subject = msg.getOrDefault("subject", "");
+        String snippet = msg.getOrDefault("snippet", "");
+
+        // Aqui você chamaria o Gemini para classificar o conteúdo:
+        boolean isInternship = GeminiClassifier.isInternshipEmail(subject, snippet);
+
+        if (isInternship) {
+            Map<String, String> extracted = GeminiClassifier.extractInternshipDetails(subject, snippet);
+            internshipEmails.add(extracted);
+        }
+    }
+
+    // 3. Exportar para planilha (exemplo usando Apache POI para Excel)
+    exportToExcel(internshipEmails, "internships.xlsx");
+}
+
+/**
+ * Exporta os dados para uma planilha Excel.
+ */
+private void exportToExcel(List<Map<String, String>> data, String fileName) throws IOException {
+    Workbook workbook = new XSSFWorkbook();
+    Sheet sheet = workbook.createSheet("Vagas Estágio TI");
+
+    // Cabeçalho
+    Row header = sheet.createRow(0);
+    header.createCell(0).setCellValue("Empresa");
+    header.createCell(1).setCellValue("Assunto");
+    header.createCell(2).setCellValue("Contato");
+    header.createCell(3).setCellValue("Resumo");
+
+    // Dados
+    int rowNum = 1;
+    for (Map<String, String> entry : data) {
+        Row row = sheet.createRow(rowNum++);
+        row.createCell(0).setCellValue(entry.getOrDefault("company", ""));
+        row.createCell(1).setCellValue(entry.getOrDefault("subject", ""));
+        row.createCell(2).setCellValue(entry.getOrDefault("contact", ""));
+        row.createCell(3).setCellValue(entry.getOrDefault("snippet", ""));
+    }
+
+    // Salvar arquivo
+    try (FileOutputStream fos = new FileOutputStream(fileName)) {
+        workbook.write(fos);
+    }
+    workbook.close();
+}
+
 }

@@ -1,5 +1,7 @@
-/workspaces/Gmail_Controller/src/main/java/com/example/Application.java
-/workspaces/Gmail_Controller/src/main/java/com/example/config/SecurityConfig.java
-/workspaces/Gmail_Controller/src/main/java/com/example/controller/GmailController.java
-/workspaces/Gmail_Controller/src/main/java/com/example/controller/HelloController.java
-/workspaces/Gmail_Controller/src/main/java/com/example/service/GmailService.java
+/workspaces/Gmail_Contoller/src/main/java/com/example/Application.java
+/workspaces/Gmail_Contoller/src/main/java/com/example/config/SecurityConfig.java
+/workspaces/Gmail_Contoller/src/main/java/com/example/controller/GmailController.java
+/workspaces/Gmail_Contoller/src/main/java/com/example/controller/HelloController.java
+/workspaces/Gmail_Contoller/src/main/java/com/example/service/GeminiClassifier.java
+/workspaces/Gmail_Contoller/src/main/java/com/example/service/GmailService.java
+/workspaces/Gmail_Contoller/src/main/java/com/example/service/GmailServiceRunner.java

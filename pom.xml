@@ -11,8 +11,8 @@
     <packaging>jar</packaging>
 
     <properties>
-        <java.version>21</java.version>
-        <spring.boot.version>3.2.5</spring.boot.version>
+        <java.version>11</java.version>
+        <spring.boot.version>2.7.14</spring.boot.version>
     </properties>
 
     <dependencyManagement>
@@ -48,42 +48,45 @@
             <version>v1-rev110-1.25.0</version>
         </dependency>
 
-        <!-- Google API Client compatível (versão 1.x que existe no Maven Central) -->
+        <!-- Google API Client -->
         <dependency>
             <groupId>com.google.api-client</groupId>
             <artifactId>google-api-client</artifactId>
             <version>1.30.10</version>
         </dependency>
 
-        <!-- Google OAuth Client Jetty (versão compatível) -->
+        <!-- Google OAuth Client Jetty -->
         <dependency>
             <groupId>com.google.oauth-client</groupId>
             <artifactId>google-oauth-client-jetty</artifactId>
-            <version>1.30.4</version> <!-- esta versão existe no Maven Central :contentReference[oaicite:0]{index=0} -->
+            <version>1.30.4</version>
         </dependency>
 
-                <!-- Google Auth Library (necessário para HttpCredentialsAdapter e AccessToken) -->
+        <!-- Google Auth Library -->
         <dependency>
             <groupId>com.google.auth</groupId>
             <artifactId>google-auth-library-oauth2-http</artifactId>
             <version>1.19.0</version>
         </dependency>
 
-        <!-- Google API Client - Gson support -->
+        <!-- Google HTTP Client Gson -->
+        <dependency>
+            <groupId>com.google.http-client</groupId>
+            <artifactId>google-http-client-gson</artifactId>
+            <version>2.0.2</version>
+        </dependency>
 
-<dependency>
-    <groupId>com.google.http-client</groupId>
-    <artifactId>google-http-client-gson</artifactId>
-    <version>2.0.2</version>
-</dependency>
-
-
-
-        <!-- Jakarta Mail -->
+        <!-- JavaMail (javax.mail) compatível com Java 11 / Spring Boot 2.7.x -->
         <dependency>
             <groupId>com.sun.mail</groupId>
-            <artifactId>jakarta.mail</artifactId>
-            <version>2.0.1</version>
+            <artifactId>javax.mail</artifactId>
+            <version>1.6.2</version>
+        </dependency>
+        <!-- Apache POI para exportar Excel -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.3.0</version>
         </dependency>
     </dependencies>
 
@@ -93,16 +96,16 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring.boot.version}</version>
             </plugin>
 
-            <!-- Plugin do compilador para usar Java 21 -->
+            <!-- Plugin do compilador ajustado para Java 11 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
+                    <release>11</release>
                 </configuration>
             </plugin>
         </plugins>

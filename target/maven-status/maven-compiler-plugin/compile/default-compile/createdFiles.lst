@@ -1,3 +1,5 @@
+com/example/service/GmailServiceRunner.class
+com/example/service/GeminiClassifier.class
 com/example/controller/GmailController.class
 com/example/config/SecurityConfig.class
 com/example/Application.class
